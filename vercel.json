@@ -5,5 +5,7 @@
       "path": "/api/news/refresh",
       "schedule": "0 6 * * *"
     }
-  ]
+  ],
+  "installCommand": "env -u npm_config_cache_dir -u NPM_CONFIG_CACHE_DIR npm ci",
+  "buildCommand": "env -u npm_config_cache_dir -u NPM_CONFIG_CACHE_DIR npm run build"
 }
