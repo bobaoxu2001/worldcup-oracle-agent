@@ -1,3 +1,4 @@
+import { parseAgentInput } from "@/lib/agent-input";
 import { NextResponse } from "next/server";
 import { runGeminiAgent, geminiAgentEnabled } from "@/lib/llm/geminiAgent";
 
@@ -25,16 +26,20 @@ export async function POST(req: Request) {
     });
   }
 
-  let query = "";
+  let body: unknown;
   try {
-    const body = (await req.json()) as { query?: unknown };
-    query = String(body?.query ?? "").trim().slice(0, 300);
+    body = await req.json();
   } catch {
     /* empty/invalid body handled below */
   }
-  if (!query) {
+  const parsed = parseAgentInput(body);
+  if ("error" in parsed) {
+    if (parsed.error === "too-long") {
+      return NextResponse.json({ available: true, error: "Query must be 300 characters or fewer." }, { status: 413 });
+    }
     return NextResponse.json({ available: true, error: "Provide a non-empty `query`." }, { status: 400 });
   }
+  const { query } = parsed.input;
 
   const result = await runGeminiAgent(query);
   if (!result) {

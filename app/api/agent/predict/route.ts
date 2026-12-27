@@ -1,3 +1,4 @@
+import { parseAgentInput } from "@/lib/agent-input";
 import { NextResponse } from "next/server";
 import { runAgent } from "@/lib/agent";
 
@@ -11,27 +12,14 @@ export const dynamic = "force-dynamic";
  */
 export async function POST(req: Request) {
   try {
-    const body = (await req.json().catch(() => ({}))) as {
-      query?: string;
-      isFollowUp?: boolean;
-      contextTeams?: string[];
-      language?: string;
-    };
-    const query = (body.query ?? "").trim();
-    if (!query) {
-      return NextResponse.json({ error: "Missing 'query'." }, { status: 400 });
+    const body: unknown = await req.json().catch(() => null);
+    const parsed = parseAgentInput(body);
+    if ("error" in parsed) {
+      const error = parsed.error === "missing" ? "Missing 'query'." : "Query too long.";
+      return NextResponse.json({ error }, { status: 400 });
     }
-    if (query.length > 300) {
-      return NextResponse.json({ error: "Query too long." }, { status: 400 });
-    }
-
-    const response = await runAgent({
-      query,
-      isFollowUp: Boolean(body.isFollowUp),
-      contextTeams: Array.isArray(body.contextTeams) ? body.contextTeams.slice(0, 2) : undefined,
-      language: typeof body.language === "string" ? body.language : undefined,
-    });
-
+    const { input } = parsed;
+    const response = await runAgent(input);
     return NextResponse.json(response);
   } catch (err) {
     console.error("[/api/agent/predict] error:", err);
